@@ -9,11 +9,21 @@ import AlphaSlider from '../components/AlphaSlider'
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
+// Bypass ngrok browser warning interstitial page
+const NGROK_HEADER = { 'ngrok-skip-browser-warning': 'true' }
+
+function apiFetch(url, options = {}) {
+  return fetch(url, {
+    ...options,
+    headers: { ...NGROK_HEADER, ...(options.headers || {}) },
+  })
+}
+
 function useBackendStatus() {
   const [online, setOnline] = useState(null) // null = checking
   const check = useCallback(async () => {
     try {
-      const res = await fetch(`${API}/api/health`, { signal: AbortSignal.timeout(4000) })
+      const res = await apiFetch(`${API}/api/health`, { signal: AbortSignal.timeout(4000) })
       setOnline(res.ok)
     } catch {
       setOnline(false)
@@ -55,7 +65,7 @@ function SingleImageMode({ backendOnline }) {
     fd.append('alpha', alpha)
     fd.append('max_beta', maxBeta)
     try {
-      const res = await fetch(`${API}/api/haze/image`, { method: 'POST', body: fd })
+      const res = await apiFetch(`${API}/api/haze/image`, { method: 'POST', body: fd })
       if (!res.ok) throw new Error(`Server error: ${res.status}`)
       const blob = await res.blob()
       const url  = URL.createObjectURL(blob)
@@ -152,7 +162,7 @@ function FolderMode({ backendOnline }) {
     fd.append('max_beta', maxBeta)
 
     try {
-      const res = await fetch(`${API}/api/haze/folder`, { method: 'POST', body: fd })
+      const res = await apiFetch(`${API}/api/haze/folder`, { method: 'POST', body: fd })
       if (!res.ok) throw new Error(`Server error: ${res.status}`)
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
@@ -321,7 +331,7 @@ function VideoFixedMode({ backendOnline }) {
     fd.append('alpha', alpha)
     fd.append('max_beta', maxBeta)
     try {
-      const res = await fetch(`${API}/api/haze/video`, { method: 'POST', body: fd })
+      const res = await apiFetch(`${API}/api/haze/video`, { method: 'POST', body: fd })
       if (!res.ok) throw new Error(`Server error: ${res.status}`)
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
@@ -458,7 +468,7 @@ function TimelineMode({ backendOnline }) {
     fd.append('max_beta', maxBeta)
 
     try {
-      const res = await fetch(`${API}/api/haze/video/timeline`, { method: 'POST', body: fd })
+      const res = await apiFetch(`${API}/api/haze/video/timeline`, { method: 'POST', body: fd })
       if (!res.ok) throw new Error(`Server error: ${res.status}`)
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
